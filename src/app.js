@@ -36,11 +36,7 @@ import { Store } from './store.js';
     return date.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' });
   }
 
-  function fmtWeekLabel(startMs) {
-    const thisWeekStart = Store.weekStart(Date.now());
-    if (startMs === thisWeekStart) return 'This week';
-    if (startMs === thisWeekStart - 7 * 86400000) return 'Last week';
-
+  function fmtWeekRange(startMs) {
     const start = new Date(startMs);
     const end = new Date(startMs + 6 * 86400000);
     const sameMonth = start.getMonth() === end.getMonth();
@@ -48,6 +44,13 @@ import { Store } from './store.js';
     const endStr = end.toLocaleDateString([], sameMonth ? { day: 'numeric' } : { month: 'short', day: 'numeric' });
     const yearStr = start.getFullYear() !== new Date().getFullYear() ? `, ${start.getFullYear()}` : '';
     return `${startStr} – ${endStr}${yearStr}`;
+  }
+
+  function fmtWeekLabel(startMs) {
+    const thisWeekStart = Store.weekStart(Date.now());
+    if (startMs === thisWeekStart) return 'This week';
+    if (startMs === thisWeekStart - 7 * 86400000) return 'Last week';
+    return fmtWeekRange(startMs);
   }
 
   function sessionLength(s) {
@@ -680,6 +683,31 @@ import { Store } from './store.js';
         <span class="bar-lbl">${d.label}</span>
       </div>`).join('');
 
+    const weekTotals = {};
+    Store.weeklyTotals().forEach((w) => { weekTotals[w.start] = w; });
+    const thisWeekStart = Store.weekStart(Date.now());
+    const weeks = [];
+    for (let i = 7; i >= 0; i--) {
+      const start = thisWeekStart - i * 7 * 86400000;
+      const w = weekTotals[start];
+      weeks.push({
+        start,
+        serves: w ? w.serves : 0,
+        overheads: w ? w.overheads : 0,
+        range: fmtWeekRange(start),
+        label: `${new Date(start).getDate()}–${new Date(start + 6 * 86400000).getDate()}`,
+      });
+    }
+    const weekMax = Math.max(1, ...weeks.map((w) => w.serves));
+    const weekChartOverheads = weeks.reduce((n, w) => n + w.overheads, 0);
+    $('#weekChartTotal').textContent = `${weeks.reduce((n, w) => n + w.serves, 0)} serves${weekChartOverheads ? ` · ${plural(weekChartOverheads, 'overhead')}` : ''}`;
+    $('#weekChart').innerHTML = weeks.map((w, i) => `
+      <div class="bar-wrap" title="${w.range}: ${plural(w.serves, 'serve')}">
+        <span class="bar-val">${w.serves || ''}</span>
+        <div class="bar${w.serves ? '' : ' zero'}" style="height:${w.serves ? Math.max(4, (w.serves / weekMax) * 100) : 2}%; animation-delay:${i * 28}ms"></div>
+        <span class="bar-lbl">${w.label}</span>
+      </div>`).join('');
+
     $('#bestList').innerHTML = [
       ['Best single session', st.bestSession ? `${st.bestSession} — ${esc(st.bestSessionName)}` : '—'],
       ['Best day', st.bestDayKey ? `${st.bestDay} — ${fmtDayLabel(st.bestDayKey)}` : '—'],
@@ -717,6 +745,9 @@ import { Store } from './store.js';
     const overheadTotals = Store.dailyOverheadTotals();
     const dayRows = Object.keys(totals).sort()
       .map((k) => [k, totals[k], overheadTotals[k] || 0, Store.sessionsOn(k).length]);
+
+    const weekRows = [...Store.weeklyTotals()].reverse()
+      .map((w) => [fmtWeekRange(w.start), w.serves, w.overheads, w.sessions, w.activeDays]);
 
     const st = Store.stats();
     const summaryRows = [
@@ -758,6 +789,17 @@ import { Store } from './store.js';
           { header: 'Sessions', width: 10 },
         ],
         rows: dayRows,
+      },
+      {
+        name: 'Weekly Totals',
+        columns: [
+          { header: 'Week', width: 18 },
+          { header: 'Total Serves', width: 13 },
+          { header: 'Total Overheads', width: 15 },
+          { header: 'Sessions', width: 10 },
+          { header: 'Active Days', width: 12 },
+        ],
+        rows: weekRows,
       },
       {
         name: 'Summary',
