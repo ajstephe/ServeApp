@@ -36,6 +36,20 @@ import { Store } from './store.js';
     return date.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' });
   }
 
+  function fmtWeekLabel(startMs) {
+    const thisWeekStart = Store.weekStart(Date.now());
+    if (startMs === thisWeekStart) return 'This week';
+    if (startMs === thisWeekStart - 7 * 86400000) return 'Last week';
+
+    const start = new Date(startMs);
+    const end = new Date(startMs + 6 * 86400000);
+    const sameMonth = start.getMonth() === end.getMonth();
+    const startStr = start.toLocaleDateString([], { month: 'short', day: 'numeric' });
+    const endStr = end.toLocaleDateString([], sameMonth ? { day: 'numeric' } : { month: 'short', day: 'numeric' });
+    const yearStr = start.getFullYear() !== new Date().getFullYear() ? `, ${start.getFullYear()}` : '';
+    return `${startStr} – ${endStr}${yearStr}`;
+  }
+
   function sessionLength(s) {
     const end = s.endedAt || Date.now();
     return end - s.startedAt;
@@ -610,6 +624,32 @@ import { Store } from './store.js';
     renderCalendar();
   });
 
+  /* ── WEEK view ───────────────────────────────────────── */
+  function renderWeek() {
+    const weeks = Store.weeklyTotals();
+    const thisWeekStart = Store.weekStart(Date.now());
+    $('#weekCount').textContent = weeks.length;
+
+    if (!weeks.length) {
+      $('#weekList').innerHTML = '<div class="empty">No serves logged yet.</div>';
+      return;
+    }
+
+    $('#weekList').innerHTML = `<div class="week-list">${weeks.map((w) => {
+      const total = w.serves + w.overheads;
+      const breakdown = `${plural(w.serves, 'serve')} · ${plural(w.overheads, 'overhead')}`;
+      const meta = `${plural(w.sessions, 'session')} · ${plural(w.activeDays, 'active day')}`;
+      return `<div class="week-row${w.start === thisWeekStart ? ' is-current' : ''}">
+        <span class="row-count">${total}</span>
+        <div class="row-body">
+          <div class="row-title">${fmtWeekLabel(w.start)}</div>
+          <div class="row-breakdown">${breakdown}</div>
+          <div class="row-meta">${meta}</div>
+        </div>
+      </div>`;
+    }).join('')}</div>`;
+  }
+
   /* ── STATS view ──────────────────────────────────────── */
   function renderStats() {
     const st = Store.stats();
@@ -817,6 +857,7 @@ import { Store } from './store.js';
     count: 'Tap. Track. Improve.',
     sessions: 'Every set you have logged',
     calendar: 'Your practice, month by month',
+    week: 'Your training, week by week',
     stats: 'The long view',
   };
 
@@ -831,6 +872,7 @@ import { Store } from './store.js';
     if (name === 'calendar') renderCalendar();
     if (name === 'stats') renderStats();
     if (name === 'sessions') renderSessions();
+    if (name === 'week') renderWeek();
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
@@ -865,6 +907,7 @@ import { Store } from './store.js';
     renderCount();
     if ($('#view-sessions').classList.contains('is-active')) renderSessions();
     if ($('#view-calendar').classList.contains('is-active')) renderCalendar();
+    if ($('#view-week').classList.contains('is-active')) renderWeek();
     if ($('#view-stats').classList.contains('is-active')) renderStats();
   }
 

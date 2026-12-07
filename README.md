@@ -22,6 +22,8 @@ device in `localStorage`.
   keep their own count, start time, duration and serves-per-minute.
 - **Calendar.** A month grid with a heatmap of daily volume. Tap a day to see the
   sessions logged on it; tap a session to edit or delete it.
+- **Week.** Every week you've played, most recent first, with its total shots,
+  the serves/overheads breakdown, and how many sessions and active days it had.
 - **Stats.** Totals, average per session, best day, best session, active days,
   a current day-streak and a 14-day bar chart.
 - **Export.** A `.json` backup for re-importing on another device or browser, or
