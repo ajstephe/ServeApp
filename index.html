@@ -129,6 +129,15 @@
       <div id="dayPanel" class="day-panel"></div>
     </section>
 
+    <!-- ── WEEK ────────────────────────────────────────────── -->
+    <section class="view" id="view-week" aria-label="Week">
+      <div class="view-head">
+        <h2>Week</h2>
+        <span class="chip" id="weekCount">0</span>
+      </div>
+      <div id="weekList"></div>
+    </section>
+
     <!-- ── STATS ───────────────────────────────────────────── -->
     <section class="view" id="view-stats" aria-label="Stats">
       <div class="view-head"><h2>Stats</h2></div>
@@ -164,6 +173,10 @@
     <button class="tab" data-view="calendar" role="tab" aria-selected="false">
       <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/></svg>
       <span>Calendar</span>
+    </button>
+    <button class="tab" data-view="week" role="tab" aria-selected="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 11h18"/><path d="M7 15h5"/></svg>
+      <span>Week</span>
     </button>
     <button class="tab" data-view="stats" role="tab" aria-selected="false">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>

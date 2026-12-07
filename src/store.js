@@ -74,6 +74,15 @@ export const Store = (() => {
     return `${part} session`;
   }
 
+  /** Midnight on the Sunday that starts ts's week (local time) — matches
+   *  the calendar view's Sunday-first grid. */
+  function weekStart(ts) {
+    const d = new Date(ts);
+    d.setHours(0, 0, 0, 0);
+    d.setDate(d.getDate() - d.getDay());
+    return d.getTime();
+  }
+
   /* ── reads ───────────────────────────────────────────── */
   const get = () => state;
   const sessions = () => state.sessions;
@@ -113,6 +122,24 @@ export const Store = (() => {
 
   function totalOverheadsOn(key) {
     return sessionsOn(key).reduce((n, s) => n + s.overheads.length, 0);
+  }
+
+  /** One entry per week that has at least one session, most recent first:
+   *  { start, serves, overheads, sessions, activeDays }. */
+  function weeklyTotals() {
+    const weeks = {};
+    state.sessions.forEach((s) => {
+      const start = weekStart(s.startedAt);
+      if (!weeks[start]) weeks[start] = { start, serves: 0, overheads: 0, sessions: 0, days: new Set() };
+      const w = weeks[start];
+      w.serves += s.serves.length;
+      w.overheads += s.overheads.length;
+      w.sessions += 1;
+      w.days.add(dayKey(s.startedAt));
+    });
+    return Object.values(weeks)
+      .map((w) => ({ start: w.start, serves: w.serves, overheads: w.overheads, sessions: w.sessions, activeDays: w.days.size }))
+      .sort((a, b) => b.start - a.start);
   }
 
   /* ── writes ──────────────────────────────────────────── */
@@ -284,7 +311,7 @@ export const Store = (() => {
 
   return {
     get, sessions, byId, active, sessionsOn, dailyTotals, totalOn,
-    dailyOverheadTotals, totalOverheadsOn,
+    dailyOverheadTotals, totalOverheadsOn, weeklyTotals, weekStart,
     startSession, endSession, resumeSession, addServe, addOverhead, undo, canUndo,
     renameSession, deleteSession, adjust, clearAll,
     stats, dayKey, exportJSON, importJSON, subscribe,
